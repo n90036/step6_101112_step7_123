@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Island 英文破關挑戰</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --island: #000000;
+      --card: #181c26;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: radial-gradient(circle at top, #1e293b, var(--bg) 65%);
+      color: var(--text); padding: 20px;
+    }
+    .phone {
+      width: 100%; max-width: 420px; background: #12151d;
+      border: 6px solid #2b303c; border-radius: 44px; padding: 18px 18px 26px;
+      box-shadow: 0 25px 70px rgba(0,0,0,.6);
+    }
+    .island {
+      background: var(--island); color: #fff; border-radius: 999px;
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; transition: all .35s cubic-bezier(.22,1,.36,1);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    .island.expanded { border-radius: 28px; padding: 14px 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .stats { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 14px 4px; }
+    .card {
+      background: var(--card); border-radius: 24px; padding: 18px;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .stage-tag { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: .04em; }
+    .prompt { font-size: 16px; line-height: 1.6; margin: 10px 0 14px; }
+    .inputs { display: grid; gap: 10px; }
+    input {
+      width: 100%; padding: 11px 14px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14); background: #0d1017;
+      color: #fff; font-size: 15px; outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn {
+      margin-top: 14px; width: 100%; padding: 12px; border: 0; border-radius: 16px;
+      background: var(--accent); color: #061018; font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .hint { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .feedback { margin-top: 10px; font-size: 14px; font-weight: 600; min-height: 20px; }
+    .ok { color: var(--ok); }
+    .bad { color: var(--bad); }
+    .shake { animation: shake .3s; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="island" id="island">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="dot" id="dot"></span>
+        <strong id="islandTitle" style="font-size:13px;">STAGE 1 / 4</strong>
+      </div>
+      <span id="islandSub" style="font-size:12px;color:#cbd5e1;">READY</span>
+    </div>
+
+    <div class="stats">
+      <span id="hpText">HP: ♥♥♥♥♥</span>
+      <span id="xpText">XP: 0 / 400</span>
+    </div>
+
+    <div class="card" id="card"></div>
+  </div>
+
+  <script>
+    const stages = [
+      {
+        title: "關卡 1：未來計畫與受格",
+        xp: 100,
+        prompt: "填入三格正確答案（be going to 單複數 + with 受格）：",
+        fields: [
+          { label: "1. What ___ Dan and Boots going to do?", ans: ["are"] },
+          { label: "2. She is going to go with ___ (Sarah).", ans: ["her"] },
+          { label: "3. I am going to go fishing with ___ (Bob).", ans: ["him"] }
+        ],
+        hint: "提示：Dan and Boots 是複數；with 後面用受格。"
+      },
+      {
+        title: "關卡 2：時間倒數與助動詞",
+        xp: 100,
+        prompt: "完成時間與火車時刻表：",
+        fields: [
+          { label: "1. When ___ the fireworks start?", ans: ["do"] },
+          { label: "2. They start ___ half an hour.", ans: ["in"] },
+          { label: "3. The HSR train ___ at 7:55 pm.", ans: ["leaves"] }
+        ],
+        hint: "提示：fireworks 為複數；多久之後用 in；單數主詞現在式加 s。"
+      },
+      {
+        title: "關卡 3：過去式時光機",
+        xp: 100,
+        prompt: "回顧今天的活動順序：",
+        fields: [
+          { label: "1. First, I ___ breakfast.", ans: ["ate"] },
+          { label: "2. Finally, we went ___.", ans: ["diving"] },
+          { label: "3. They ___ up a tent.", ans: ["put"] }
+        ],
+        hint: "提示：put 三態同型；筆記最後一項是 went diving。"
+      },
+      {
+        title: "關卡 4：天氣預報魔王關",
+        xp: 100,
+        prompt: "通過最後考驗解鎖稱號：",
+        fields: [
+          { label: "1. What will the weather ___ like?", ans: ["be"] },
+          { label: "2. It will be ___, and ___ will be heavy rain.", ans: ["boiling", "there"] },
+          { label: "3. What will he do when he ___ to the palace?", ans: ["gets"] }
+        ],
+        hint: "提示：will + 原形；There will be + 名詞；when 子句用現在式。"
+      }
+    ];
+
+    let idx = 0, hp = 5, xp = 0;
+    const card = document.getElementById("card");
+    const island = document.getElementById("island");
+    const dot = document.getElementById("dot");
+
+    function pulseIsland(text, sub, color) {
+      document.getElementById("islandTitle").textContent = text;
+      document.getElementById("islandSub").textContent = sub;
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 12px ${color}`;
+      island.classList.add("expanded");
+      setTimeout(() => island.classList.remove("expanded"), 1200);
+    }
+
+    function renderStats() {
+      document.getElementById("hpText").textContent = "HP: " + "♥".repeat(hp) + "♡".repeat(5 - hp);
+      document.getElementById("xpText").textContent = `XP: ${xp} / 400`;
+    }
+
+    function render() {
+      renderStats();
+      if (hp <= 0) {
+        card.innerHTML = `
+          <div class="stage-tag">GAME OVER</div>
+          <p class="prompt">血量歸零啦！再挑戰一次，順便記得筆記小細節：monument、in a quarter of an hour。</p>
+          <button class="btn" onclick="restart()">重新挑戰</button>
+        `;
+        return;
+      }
+      if (idx >= stages.length) {
+        card.innerHTML = `
+          <div class="stage-tag">STAGE CLEAR</div>
+          <p class="prompt">恭喜通關！獲得稱號：<strong>句型雷達達人</strong>（XP: ${xp}/400）。</p>
+          <button class="btn" onclick="restart()">再玩一次</button>
+        `;
+        pulseIsland("CLEAR!", "+XP", "#22c55e");
+        return;
+      }
+      const s = stages[idx];
+      document.getElementById("islandTitle").textContent = `STAGE ${idx + 1} / 4`;
+      document.getElementById("islandSub").textContent = `+${s.xp} XP`;
+      card.innerHTML = `
+        <div class="stage-tag">${s.title}</div>
+        <p class="prompt">${s.prompt}</p>
+        <div class="inputs">
+          ${s.fields.map((f, i) => `
+            <label style="font-size:13px;color:#cbd5e1;">${f.label}</label>
+            <input id="f${i}" autocomplete="off" placeholder="輸入答案" />
+          `).join("")}
+        </div>
+        <button class="btn" onclick="check()">送出通關密碼</button>
+        <div class="hint">${s.hint}</div>
+        <div class="feedback" id="fb"></div>
+      `;
+    }
+
+    function check() {
+      const s = stages[idx];
+      const fb = document.getElementById("fb");
+      const ok = s.fields.every((f, i) => {
+        const val = document.getElementById(`f${i}`).value.trim().toLowerCase().replace(/\s+/g, " ");
+        return f.ans.some(a => a === val) || (f.ans.length > 1 && f.ans.join(" ") === val);
+      });
+      if (ok) {
+        xp += s.xp;
+        idx++;
+        pulseIsland("UNLOCKED!", `+${s.xp} XP`, "#22c55e");
+        render();
+      } else {
+        hp--;
+        renderStats();
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+        fb.className = "feedback bad";
+        fb.textContent = "密碼不對，扣 1 滴血！再看一次提示。";
+        pulseIsland("MISS!", "HP -1", "#ef4444");
+      }
+    }
+
+    function restart() { idx = 0; hp = 5; xp = 0; render(); }
+    render();
+  </script>
+</body>
+</html>
